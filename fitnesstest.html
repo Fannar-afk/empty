@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中医体质测试</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF', // 星空蓝作为主色调
+                        secondary: '#7B61FF', // 紫色作为辅助色
+                        dark: '#0A0E17', // 深黑色背景
+                        star: '#F0F0F0', // 星星颜色
+                        qiDeficiency: '#FFD700', // 气虚质
+                        yangDeficiency: '#FF8C00', // 阳虚质
+                        yinDeficiency: '#9370DB', // 阴虚质
+                        phlegmDampness: '#8FBC8F', // 痰湿质
+                        dampHeat: '#CD5C5C', // 湿热质
+                        bloodStasis: '#A52A2A', // 血瘀质
+                        qiStagnation: '#6495ED', // 气郁质
+                        specialDiathesis: '#DDA0DD', // 特禀质
+                        balanced: '#3CB371', // 平和质
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'twinkle': 'twinkle 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        twinkle: {
+                            '0%, 100%': { opacity: 1 },
+                            '50%': { opacity: 0.3 },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .test-card {
+                @apply bg-dark/70 backdrop-blur-md rounded-xl shadow-lg p-6 mb-6 border border-white/10 transition-all duration-300 hover:shadow-primary/20 hover:border-primary/30;
+            }
+            .result-card {
+                @apply bg-dark/70 backdrop-blur-md rounded-xl shadow-lg p-6 border-t-4 transition-all duration-300;
+            }
+            .radio-option {
+                @apply relative inline-flex items-center cursor-pointer;
+            }
+            .radio-option input[type="radio"] {
+                @apply sr-only;
+            }
+            .radio-option .checkmark {
+                @apply absolute w-5 h-5 border-2 border-gray-600 rounded-full;
+            }
+            .radio-option input[type="radio"]:checked ~ .checkmark {
+                @apply border-primary;
+            }
+            .radio-option input[type="radio"]:checked ~ .checkmark:after {
+                @apply block;
+            }
+            .radio-option .checkmark:after {
+                @apply hidden absolute top-1 left-1 w-3 h-3 bg-primary rounded-full;
+                content: "";
+            }
+            .radio-option span {
+                @apply ml-6 text-gray-300;
+            }
+            .scale-in {
+                animation: scaleIn 0.3s ease-in-out;
+            }
+            @keyframes scaleIn {
+                from { transform: scale(0.95); opacity: 0; }
+                to { transform: scale(1); opacity: 1; }
+            }
+            .star {
+                @apply absolute rounded-full bg-star;
+            }
+            .btn-glow {
+                @apply relative overflow-hidden;
+            }
+            .btn-glow::before {
+                content: "";
+                @apply absolute top-0 left-0 w-full h-full bg-primary/30 rounded-full opacity-0 transition-opacity duration-300;
+            }
+            .btn-glow:hover::before {
+                @apply opacity-100;
+            }
+            /* 新增：鼠标悬停在表单选项上的样式 */
+            .radio-option:hover .checkmark {
+                @apply border-primary/70;
+            }
+            /* 新增：表单提交按钮加载状态样式 */
+            .btn-loading {
+                @apply bg-primary/70 cursor-not-allowed;
+            }
+            /* 新增：结果卡片不同体质类型的边框颜色 */
+            .result-card.qi-deficiency {
+                @apply border-qiDeficiency;
+            }
+            .result-card.yang-deficiency {
+                @apply border-yangDeficiency;
+            }
+            .result-card.yin-deficiency {
+                @apply border-yinDeficiency;
+            }
+            .result-card.phlegm-dampness {
+                @apply border-phlegmDampness;
+            }
+            .result-card.damp-heat {
+                @apply border-dampHeat;
+            }
+            .result-card.blood-stasis {
+                @apply border-bloodStasis;
+            }
+            .result-card.qi-stagnation {
+                @apply border-qiStagnation;
+            }
+            .result-card.special-diathesis {
+                @apply border-specialDiathesis;
+            }
+            .result-card.balanced {
+                @apply border-balanced;
+            }
+        }
+    </style>
+</head>
+<body class="bg-dark min-h-screen flex flex-col overflow-x-hidden">
+    <!-- 星空背景 -->
+    <div class="fixed inset-0 z-0">
+        <div id="stars"></div>
+        <!-- 装饰性星座连线 -->
+        <svg class="absolute inset-0 w-full h-full opacity-20" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10,10 L50,50 L90,30 L120,70 L160,40" stroke="#7B61FF" stroke-width="1" fill="none" />
+            <path d="M200,100 L250,50 L300,150 L350,100" stroke="#165DFF" stroke-width="1" fill="none" />
+            <path d="M400,50 L450,100 L500,50 L550,150" stroke="#3CB371" stroke-width="1" fill="none" />
+        </svg>
+    </div>
+
+    <!-- 导航栏 -->
+    <nav class="bg-dark/80 backdrop-blur-md text-white shadow-lg z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa fa-star text-2xl text-primary animate-pulse-slow"></i>
+                <h1 class="text-xl font-bold">中医养生体质测试</h1>
+            </div>
+            <div class="flex space-x-4">
+                <a href="fitness_test.html" class="hover:text-primary transition-colors">体质测试</a>
+                <a href="book.html" class="hover:text-primary transition-colors">线上预约</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="flex-grow container mx-auto px-4 py-8 relative z-10">
+        <div class="bg-dark/70 backdrop-blur-md rounded-xl shadow-lg p-6 mb-8 border border-white/10">
+            <h2 class="text-2xl font-bold text-primary mb-4 flex items-center">
+                <i class="fa fa-stethoscope mr-2"></i>中医体质辨识
+            </h2>
+            <p class="text-gray-300 mb-4">中医体质辨识是中医治未病的重要组成部分，通过填写以下问卷，系统将根据中医理论分析您的体质类型，并提供相应的养生建议。</p>
+            
+            <!-- 进度条 -->
+            <div class="mb-6">
+                <div class="flex justify-between text-sm text-gray-400 mb-1">
+                    <span>完成进度</span>
+                    <span id="progressText">0%</span>
+                </div>
+                <div class="w-full bg-dark rounded-full h-2.5 border border-gray-700">
+                    <div id="progressBar" class="bg-primary h-2.5 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 测试表单 -->
+        <form id="testForm" class="space-y-6">
+            <!-- 基本信息 -->
+            <div class="test-card">
+                <h3 class="text-lg font-semibold text-primary mb-4 flex items-center">
+                    <i class="fa fa-user-circle-o mr-2"></i>基本信息
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="name" class="block text-gray-300 mb-1">姓名</label>
+                        <input type="text" id="name" name="name" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                    </div>
+                    <div>
+                        <label for="age" class="block text-gray-300 mb-1">年龄</label>
+                        <input type="number" id="age" name="age" min="1" max="120" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                    </div>
+                    <div>
+                        <label for="gender" class="block text-gray-300 mb-1">性别</label>
+                        <select id="gender" name="gender" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                            <option value="">请选择</option>
+                            <option value="男">男</option>
+                            <option value="女">女</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="height" class="block text-gray-300 mb-1">身高(cm)</label>
+                        <input type="number" id="height" name="height" min="50" max="250" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                    </div>
+                    <div>
+                        <label for="weight" class="block text-gray-300 mb-1">体重(kg)</label>
+                        <input type="number" id="weight" name="weight" min="10" max="300" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 生活习惯 -->
+            <div class="test-card">
+                <h3 class="text-lg font-semibold text-primary mb-4 flex items-center">
+                    <i class="fa fa-heartbeat mr-2"></i>生活习惯
+                </h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-gray-300 mb-1">睡眠情况</label>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="sleepTime" class="block text-gray-400 mb-1">睡眠时间</label>
+                                <select id="sleepTime" name="sleepTime" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                                    <option value="">请选择</option>
+                                    <option value="不足6小时">不足6小时</option>
+                                    <option value="6-7小时">6-7小时</option>
+                                    <option value="7-8小时">7-8小时</option>
+                                    <option value="8小时以上">8小时以上</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="sleepQuality" class="block text-gray-400 mb-1">睡眠质量</label>
+                                <select id="sleepQuality" name="sleepQuality" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                                    <option value="">请选择</option>
+                                    <option value="入睡困难">入睡困难</option>
+                                    <option value="多梦易醒">多梦易醒</option>
+                                    <option value="睡眠浅">睡眠浅</option>
+                                    <option value="睡眠深沉">睡眠深沉</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="exerciseFreq" class="block text-gray-300 mb-1">运动频率</label>
+                        <select id="exerciseFreq" name="exerciseFreq" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                            <option value="">请选择</option>
+                            <option value="不运动">不运动</option>
+                            <option value="每周1-2次">每周1-2次</option>
+                            <option value="每周3-5次">每周3-5次</option>
+                            <option value="每周6-7次">每周6-7次</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="workStress" class="block text-gray-300 mb-1">工作压力</label>
+                        <select id="workStress" name="workStress" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white">
+                            <option value="">请选择</option>
+                            <option value="非常大">非常大</option>
+                            <option value="较大">较大</option>
+                            <option value="一般">一般</option>
+                            <option value="较小">较小</option>
+                            <option value="无压力">无压力</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="dietPref" class="block text-gray-300 mb-1">饮食偏好</label>
+                        <select id="dietPref" name="dietPref" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                            <option value="">请选择</option>
+                            <option value="辛辣油腻">辛辣油腻</option>
+                            <option value="清淡素食">清淡素食</option>
+                            <option value="肉食为主">肉食为主</option>
+                            <option value="均衡饮食">均衡饮食</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-300 mb-1">您是否更喜欢热食？</label>
+                        <div class="flex space-x-4">
+                            <label class="inline-flex items-center">
+                                <input type="radio" name="preferHotFood" value="是" class="form-radio text-primary focus:ring-primary" required>
+                                <span class="ml-2 text-gray-300">是</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="radio" name="preferHotFood" value="否" class="form-radio text-primary focus:ring-primary">
+                                <span class="ml-2 text-gray-300">否</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="radio" name="preferHotFood" value="无明显偏好" class="form-radio text-primary focus:ring-primary">
+                                <span class="ml-2 text-gray-300">无明显偏好</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 症状表现 -->
+            <div class="test-card">
+                <h3 class="text-lg font-semibold text-primary mb-4 flex items-center">
+                    <i class="fa fa-stethoscope mr-2"></i>症状表现
+                </h3>
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-gray-300 mb-2">疲劳感</label>
+                        <div class="grid grid-cols-5 gap-2 text-center">
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="fatigueScore" value="1" class="form-radio text-primary focus:ring-primary" required>
+                                <span class="font-medium text-white">1</span>
+                                <span class="text-xs text-gray-400">从不</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="fatigueScore" value="2" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">2</span>
+                                <span class="text-xs text-gray-400">偶尔</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="fatigueScore" value="3" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">3</span>
+                                <span class="text-xs text-gray-400">有时</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="fatigueScore" value="4" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">4</span>
+                                <span class="text-xs text-gray-400">经常</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="fatigueScore" value="5" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">5</span>
+                                <span class="text-xs text-gray-400">总是</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-300 mb-2">手脚冰凉</label>
+                        <div class="grid grid-cols-5 gap-2 text-center">
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="coldHandsFeetScore" value="1" class="form-radio text-primary focus:ring-primary" required>
+                                <span class="font-medium text-white">1</span>
+                                <span class="text-xs text-gray-400">从不</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="coldHandsFeetScore" value="2" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">2</span>
+                                <span class="text-xs text-gray-400">偶尔</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="coldHandsFeetScore" value="3" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">3</span>
+                                <span class="text-xs text-gray-400">有时</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="coldHandsFeetScore" value="4" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">4</span>
+                                <span class="text-xs text-gray-400">经常</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="coldHandsFeetScore" value="5" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">5</span>
+                                <span class="text-xs text-gray-400">总是</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-300 mb-2">口干舌燥</label>
+                        <div class="grid grid-cols-5 gap-2 text-center">
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="dryMouthScore" value="1" class="form-radio text-primary focus:ring-primary" required>
+                                <span class="font-medium text-white">1</span>
+                                <span class="text-xs text-gray-400">从不</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="dryMouthScore" value="2" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">2</span>
+                                <span class="text-xs text-gray-400">偶尔</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="dryMouthScore" value="3" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">3</span>
+                                <span class="text-xs text-gray-400">有时</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="dryMouthScore" value="4" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">4</span>
+                                <span class="text-xs text-gray-400">经常</span>
+                            </label>
+                            <label class="inline-flex flex-col items-center p-2 border border-gray-700 rounded-md hover:bg-primary/10 cursor-pointer transition-colors">
+                                <input type="radio" name="dryMouthScore" value="5" class="form-radio text-primary focus:ring-primary">
+                                <span class="font-medium text-white">5</span>
+                                <span class="text-xs text-gray-400">总是</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 提交按钮 -->
+            <div class="flex justify-center">
+                <button type="submit" id="submitBtn" class="bg-primary hover:bg-primary/90 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary/50 btn-glow">
+                    <i class="fa fa-check-circle mr-2"></i>提交测试
+                </button>
+            </div>
+        </form>
+
+        <!-- 结果展示区域 -->
+        <div id="resultSection" class="hidden mt-10">
+            <div class="bg-dark/70 backdrop-blur-md rounded-xl shadow-lg p-6 border border-white/10">
+                <h3 class="text-xl font-bold text-primary mb-4">体质测试结果</h3>
+                <div id="resultContent" class="space-y-6">
+                    <!-- 结果内容将通过 JavaScript 动态生成 -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark/80 backdrop-blur-md text-gray-400 py-6 relative z-10">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2025 中医养生体质测试系统 | 版权所有</p>
+            <p class="text-sm mt-2">本测试结果仅供参考，如有健康问题请咨询专业中医师</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // 生成星空背景
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starsCount = 200; // 星星数量
+            
+            for (let i = 0; i < starsCount; i++) {
+                const star = document.createElement('div');
+                const size = Math.random() * 3;
+                const twinkleDuration = 1 + Math.random() * 4;
+                
+                star.classList.add('star');
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.opacity = Math.random() * 0.8 + 0.2;
+                star.style.animation = `twinkle ${twinkleDuration}s ease-in-out infinite`;
+                star.style.animationDelay = `${Math.random() * 5}s`;
+                
+                starsContainer.appendChild(star);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // 创建星空背景
+            createStars();
+            
+            const testForm = document.getElementById('testForm');
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            const submitBtn = document.getElementById('submitBtn');
+            const resultSection = document.getElementById('resultSection');
+            const resultContent = document.getElementById('resultContent');
+
+            // 更新进度条
+            function updateProgress() {
+                const totalFields = testForm.elements.length;
+                let filledFields = 0;
+                for (let i = 0; i < totalFields; i++) {
+                    const field = testForm.elements[i];
+                    if (field.type === 'radio' || field.type === 'checkbox') {
+                        if (field.checked) {
+                            filledFields++;
+                        }
+                    } else if (field.value) {
+                        filledFields++;
+                    }
+                }
+                const progress = (filledFields / totalFields) * 100;
+                progressBar.style.width = `${progress}%`;
+                progressText.textContent = `${Math.round(progress)}%`;
+            }
+
+            // 监听表单输入事件，实时更新进度条
+            testForm.addEventListener('input', updateProgress);
+
+            // 表单提交事件
+            testForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+
+                // 禁用提交按钮，显示加载状态
+                submitBtn.disabled = true;
+                submitBtn.classList.add('btn-loading');
+                submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i>提交中...';
+
+                // 模拟提交请求
+                setTimeout(() => {
+                    // 模拟请求成功
+                    const success = true;
+                    if (success) {
+                        // 隐藏表单，显示结果
+                        testForm.classList.add('hidden');
+                        resultSection.classList.remove('hidden');
+                        
+                        // 生成测试结果
+                        generateResult();
+                    } else {
+                        // 显示错误消息
+                        alert('测试提交失败，请稍后再试。');
+                    }
+
+                    // 重新启用提交按钮
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('btn-loading');
+                    submitBtn.innerHTML = '<i class="fa fa-check-circle mr-2"></i>提交测试';
+                }, 2000);
+            });
+
+            // 生成测试结果
+            function generateResult() {
+                // 清空结果内容
+                resultContent.innerHTML = '';
+                
+                // 获取表单数据
+                const formData = new FormData(testForm);
+                
+                // 计算体质类型 (示例逻辑，实际应用中需要更复杂的算法)
+                const fatigueScore = parseInt(formData.get('fatigueScore') || 0);
+                const coldHandsFeetScore = parseInt(formData.get('coldHandsFeetScore') || 0);
+                const dryMouthScore = parseInt(formData.get('dryMouthScore') || 0);
+                
+                // 简化的体质类型判断逻辑
+                let constitutionType = '平和质';
+                let constitutionClass = 'balanced';
+                let description = '您的体质属于平和质，这是一种理想的体质状态。';
+                let suggestions = [
+                    '保持均衡饮食，多吃蔬菜水果',
+                    '保持规律作息，充足睡眠',
+                    '适度运动，增强体质',
+                    '保持心情舒畅，避免过度劳累'
+                ];
+                
+                if (fatigueScore >= 4) {
+                    constitutionType = '气虚质';
+                    constitutionClass = 'qi-deficiency';
+                    description = '您的体质属于气虚质，表现为容易疲劳、气短乏力。';
+                    suggestions = [
+                        '多食用补气食物，如山药、红枣、黄芪',
+                        '避免过度劳累，保证充足睡眠',
+                        '适当进行有氧运动，如散步、太极拳',
+                        '保持心情舒畅，避免情绪波动'
+                    ];
+                } else if (coldHandsFeetScore >= 4) {
+                    constitutionType = '阳虚质';
+                    constitutionClass = 'yang-deficiency';
+                    description = '您的体质属于阳虚质，表现为手脚冰凉、畏寒怕冷。';
+                    suggestions = [
+                        '多食用温热食物，如羊肉、桂圆、生姜',
+                        '注意保暖，避免受寒',
+                        '适当进行户外活动，增强体质',
+                        '避免食用生冷食物'
+                    ];
+                } else if (dryMouthScore >= 4) {
+                    constitutionType = '阴虚质';
+                    constitutionClass = 'yin-deficiency';
+                    description = '您的体质属于阴虚质，表现为口干舌燥、五心烦热。';
+                    suggestions = [
+                        '多食用滋阴食物，如百合、银耳、枸杞',
+                        '避免辛辣刺激性食物',
+                        '保持室内湿度适宜',
+                        '适当进行放松身心的活动，如瑜伽、冥想'
+                    ];
+                }
+                
+                // 创建结果卡片
+                const resultCard = document.createElement('div');
+                resultCard.className = `result-card ${constitutionClass} scale-in`;
+                resultCard.innerHTML = `
+                    <h4 class="text-lg font-bold text-white mb-2">体质类型：${constitutionType}</h4>
+                    <p class="text-gray-300 mb-4">${description}</p>
+                    <h5 class="text-md font-semibold text-white mb-2">养生建议：</h5>
+                    <ul class="list-disc list-inside text-gray-300 space-y-1">
+                        ${suggestions.map(suggestion => `<li>${suggestion}</li>`).join('')}
+                    </ul>
+                `;
+                
+                // 添加结果卡片到结果区域
+                resultContent.appendChild(resultCard);
+            }
+        });
+    </script>
+</body>
+</html>

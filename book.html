@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中医科普线上预约</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF', // 星空蓝作为主色调
+                        secondary: '#7B61FF', // 紫色作为辅助色
+                        dark: '#0A0E17', // 深黑色背景
+                        star: '#F0F0F0', // 星星颜色
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'twinkle': 'twinkle 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        twinkle: {
+                            '0%, 100%': { opacity: 1 },
+                            '50%': { opacity: 0.3 },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .form-card {
+                @apply bg-dark/70 backdrop-blur-md rounded-xl shadow-lg p-6 mb-6 border border-white/10 transition-all duration-300 hover:shadow-primary/20 hover:border-primary/30;
+            }
+            .radio-option {
+                @apply relative inline-flex items-center cursor-pointer;
+            }
+            .radio-option input[type="radio"] {
+                @apply sr-only;
+            }
+            .radio-option .checkmark {
+                @apply absolute w-5 h-5 border-2 border-gray-600 rounded-full;
+            }
+            .radio-option input[type="radio"]:checked ~ .checkmark {
+                @apply border-primary;
+            }
+            .radio-option input[type="radio"]:checked ~ .checkmark:after {
+                @apply block;
+            }
+            .radio-option .checkmark:after {
+                @apply hidden absolute top-1 left-1 w-3 h-3 bg-primary rounded-full;
+                content: "";
+            }
+            .radio-option span {
+                @apply ml-6 text-gray-300;
+            }
+            .scale-in {
+                animation: scaleIn 0.3s ease-in-out;
+            }
+            @keyframes scaleIn {
+                from { transform: scale(0.95); opacity: 0; }
+                to { transform: scale(1); opacity: 1; }
+            }
+            .star {
+                @apply absolute rounded-full bg-star;
+            }
+            .btn-glow {
+                @apply relative overflow-hidden;
+            }
+            .btn-glow::before {
+                content: "";
+                @apply absolute top-0 left-0 w-full h-full bg-primary/30 rounded-full opacity-0 transition-opacity duration-300;
+            }
+            .btn-glow:hover::before {
+                @apply opacity-100;
+            }
+            /* 日期选择器样式 */
+            input[type="date"] {
+                @apply bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white appearance-none pl-3 pr-10 py-2 w-full;
+            }
+            /* 清除默认日期选择器箭头 */
+            input[type="date"]::-webkit-calendar-picker-indicator {
+                @apply bg-dark/50 border border-gray-700 text-white cursor-pointer rounded-md p-1;
+            }
+            /* 模态框样式 */
+            .modal-backdrop {
+                @apply fixed inset-0 bg-dark/90 backdrop-blur-sm z-50 flex items-center justify-center;
+            }
+            .modal-content {
+                @apply bg-dark/80 border border-white/10 rounded-xl shadow-2xl p-8 max-w-md w-full mx-4 scale-in;
+            }
+            .modal-close {
+                @apply absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer transition-colors;
+            }
+            .btn-modal {
+                @apply bg-primary hover:bg-primary/90 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary/50;
+            }
+        }
+    </style>
+</head>
+<body class="bg-dark min-h-screen flex flex-col overflow-x-hidden">
+    <!-- 星空背景 -->
+    <div class="fixed inset-0 z-0">
+        <div id="stars"></div>
+        <!-- 装饰性星座连线 -->
+        <svg class="absolute inset-0 w-full h-full opacity-20" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10,10 L50,50 L90,30 L120,70 L160,40" stroke="#7B61FF" stroke-width="1" fill="none" />
+            <path d="M200,100 L250,50 L300,150 L350,100" stroke="#165DFF" stroke-width="1" fill="none" />
+            <path d="M400,50 L450,100 L500,50 L550,150" stroke="#3CB371" stroke-width="1" fill="none" />
+        </svg>
+    </div>
+
+    <!-- 导航栏 -->
+    <nav class="bg-dark/80 backdrop-blur-md text-white shadow-lg z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa fa-star text-2xl text-primary animate-pulse-slow"></i>
+                <h1 class="text-xl font-bold">中医科普线上预约</h1>
+            </div>
+            <div class="flex space-x-4">
+                <a href="fitnesstest.html" class="hover:text-primary transition-colors">体质测试</a>
+                <a href="book.html" class="hover:text-primary transition-colors">线上预约</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="flex-grow container mx-auto px-4 py-8 relative z-10">
+        <div class="bg-dark/70 backdrop-blur-md rounded-xl shadow-lg p-6 mb-8 border border-white/10">
+            <h2 class="text-2xl font-bold text-primary mb-4 flex items-center">
+                <i class="fa fa-calendar-check-o mr-2"></i>中医科普线上预约
+            </h2>
+            <p class="text-gray-300 mb-4">欢迎预约我们的中医科普讲座和咨询服务。请填写以下信息，我们的专业人员将尽快与您联系。</p>
+        </div>
+
+        <!-- 预约表单 -->
+        <form id="appointmentForm" class="space-y-6">
+            <!-- 个人信息 -->
+            <div class="form-card">
+                <h3 class="text-lg font-semibold text-primary mb-4 flex items-center">
+                    <i class="fa fa-user-circle-o mr-2"></i>个人信息
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="appointmentName" class="block text-gray-300 mb-1">姓名</label>
+                        <input type="text" id="appointmentName" name="appointmentName" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                    </div>
+                    <div>
+                        <label for="appointmentPhone" class="block text-gray-300 mb-1">联系电话</label>
+                        <input type="tel" id="appointmentPhone" name="appointmentPhone" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                    </div>
+                    <div>
+                        <label for="appointmentEmail" class="block text-gray-300 mb-1">电子邮箱</label>
+                        <input type="email" id="appointmentEmail" name="appointmentEmail" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white">
+                    </div>
+                    <div>
+                        <label for="appointmentAge" class="block text-gray-300 mb-1">年龄</label>
+                        <input type="number" id="appointmentAge" name="appointmentAge" min="1" max="120" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 预约信息 -->
+            <div class="form-card">
+                <h3 class="text-lg font-semibold text-primary mb-4 flex items-center">
+                    <i class="fa fa-calendar mr-2"></i>预约信息
+                </h3>
+                <div class="space-y-4">
+                    <div>
+                        <label for="appointmentType" class="block text-gray-300 mb-1">预约类型</label>
+                        <select id="appointmentType" name="appointmentType" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                            <option value="">请选择</option>
+                            <option value="中医科普讲座">中医科普讲座</option>
+                            <option value="中医体质咨询">中医体质咨询</option>
+                            <option value="中医养生指导">中医养生指导</option>
+                            <option value="中医康复理疗">中医康复理疗</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="appointmentDate" class="block text-gray-300 mb-1">预约日期</label>
+                        <input type="date" id="appointmentDate" name="appointmentDate" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                    </div>
+
+                    <div>
+                        <label for="appointmentTime" class="block text-gray-300 mb-1">预约时间</label>
+                        <select id="appointmentTime" name="appointmentTime" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white" required>
+                            <option value="">请选择</option>
+                            <option value="上午09:00-10:00">上午09:00-10:00</option>
+                            <option value="上午10:00-11:00">上午10:00-11:00</option>
+                            <option value="下午14:00-15:00">下午14:00-15:00</option>
+                            <option value="下午15:00-16:00">下午15:00-16:00</option>
+                            <option value="下午16:00-17:00">下午16:00-17:00</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="appointmentPurpose" class="block text-gray-300 mb-1">预约目的</label>
+                        <textarea id="appointmentPurpose" name="appointmentPurpose" rows="3" class="w-full px-3 py-2 bg-dark/50 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary text-white"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-300 mb-1">您希望如何获取预约确认信息？</label>
+                        <div class="flex space-x-4">
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="notificationMethods" value="短信" class="form-checkbox text-primary focus:ring-primary">
+                                <span class="ml-2 text-gray-300">短信</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="notificationMethods" value="电话" class="form-checkbox text-primary focus:ring-primary">
+                                <span class="ml-2 text-gray-300">电话</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="notificationMethods" value="邮件" class="form-checkbox text-primary focus:ring-primary">
+                                <span class="ml-2 text-gray-300">邮件</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 提交按钮 -->
+            <div class="flex justify-center">
+                <button type="submit" id="appointmentSubmitBtn" class="bg-primary hover:bg-primary/90 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary/50 btn-glow">
+                    <i class="fa fa-calendar-check-o mr-2"></i>提交预约
+                </button>
+            </div>
+        </form>
+    </main>
+
+    <!-- 预约成功模态框 -->
+    <div id="successModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="modal-backdrop">
+            <div class="modal-content">
+                <span class="modal-close" id="closeModal">
+                    <i class="fa fa-times text-xl"></i>
+                </span>
+                <div class="text-center">
+                    <div class="mx-auto w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mb-4">
+                        <i class="fa fa-check text-3xl text-primary"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2">预约提交成功</h3>
+                    <p class="text-gray-300 mb-6">感谢您的预约！我们的专业人员将尽快与您联系，确认预约详情。</p>
+                    
+                    <div class="bg-dark/60 border border-primary/30 rounded-lg p-4 mb-6 text-left">
+                        <h4 class="text-md font-semibold text-white mb-3">预约信息摘要</h4>
+                        <div id="appointmentSummary" class="text-gray-300 space-y-2">
+                            <!-- 预约信息将通过 JavaScript 动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <button id="backToHomeBtn" class="btn-modal">
+                        返回首页
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark/80 backdrop-blur-md text-gray-400 py-6 relative z-10">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2025 中医科普线上预约系统 | 版权所有</p>
+            <p class="text-sm mt-2">本预约系统仅提供预约服务，具体诊疗请遵医嘱</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // 生成星空背景
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starsCount = 200; // 星星数量
+            
+            for (let i = 0; i < starsCount; i++) {
+                const star = document.createElement('div');
+                const size = Math.random() * 3;
+                const twinkleDuration = 1 + Math.random() * 4;
+                
+                star.classList.add('star');
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.opacity = Math.random() * 0.8 + 0.2;
+                star.style.animation = `twinkle ${twinkleDuration}s ease-in-out infinite`;
+                star.style.animationDelay = `${Math.random() * 5}s`;
+                
+                starsContainer.appendChild(star);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // 创建星空背景
+            createStars();
+            
+            const appointmentForm = document.getElementById('appointmentForm');
+            const appointmentSubmitBtn = document.getElementById('appointmentSubmitBtn');
+            const successModal = document.getElementById('successModal');
+            const closeModal = document.getElementById('closeModal');
+            const backToHomeBtn = document.getElementById('backToHomeBtn');
+            const appointmentSummary = document.getElementById('appointmentSummary');
+
+            // 表单提交事件
+            appointmentForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+
+                // 禁用提交按钮，显示加载状态
+                appointmentSubmitBtn.disabled = true;
+                appointmentSubmitBtn.classList.add('btn-loading');
+                appointmentSubmitBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i>提交中...';
+
+                // 模拟提交请求
+                setTimeout(() => {
+                    // 显示成功模态框
+                    successModal.classList.remove('hidden');
+                    
+                    // 生成预约摘要
+                    generateAppointmentSummary();
+                    
+                    // 重新启用提交按钮
+                    appointmentSubmitBtn.disabled = false;
+                    appointmentSubmitBtn.classList.remove('btn-loading');
+                    appointmentSubmitBtn.innerHTML = '<i class="fa fa-calendar-check-o mr-2"></i>提交预约';
+                }, 1500);
+            });
+
+            // 关闭模态框
+            closeModal.addEventListener('click', function () {
+                successModal.classList.add('hidden');
+            });
+
+            // 点击模态框背景关闭
+            successModal.addEventListener('click', function (e) {
+                if (e.target === successModal) {
+                    successModal.classList.add('hidden');
+                }
+            });
+
+            // 返回首页按钮
+            backToHomeBtn.addEventListener('click', function () {
+                window.location.href = 'index.html';
+            });
+
+            // 生成预约摘要
+            function generateAppointmentSummary() {
+                // 清空摘要内容
+                appointmentSummary.innerHTML = '';
+                
+                // 获取表单数据
+                const formData = new FormData(appointmentForm);
+                
+                // 创建摘要内容
+                const summaryItems = [
+                    `姓名：${formData.get('appointmentName')}`,
+                    `联系电话：${formData.get('appointmentPhone')}`,
+                    `预约类型：${formData.get('appointmentType')}`,
+                    `预约日期：${formData.get('appointmentDate')}`,
+                    `预约时间：${formData.get('appointmentTime')}`
+                ];
+                
+                // 检查是否有电子邮箱
+                if (formData.get('appointmentEmail')) {
+                    summaryItems.push(`电子邮箱：${formData.get('appointmentEmail')}`);
+                }
+                
+                // 检查是否有预约目的
+                if (formData.get('appointmentPurpose')) {
+                    summaryItems.push(`预约目的：${formData.get('appointmentPurpose')}`);
+                }
+                
+                // 检查通知方式
+                const notificationMethods = formData.getAll('notificationMethods');
+                if (notificationMethods.length > 0) {
+                    summaryItems.push(`通知方式：${notificationMethods.join('、')}`);
+                }
+                
+                // 添加摘要内容到页面
+                summaryItems.forEach(item => {
+                    const p = document.createElement('p');
+                    p.textContent = item;
+                    appointmentSummary.appendChild(p);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
