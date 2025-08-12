@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中医科普线上预约</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#006633',
+                        secondary: '#4CAF50',
+                        accent: '#FF9800',
+                        neutral: '#F5F5F5',
+                        dark: '#333333',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        serif: ['"Noto Serif SC"', 'serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 10px 25px -5px rgba(0, 102, 51, 0.1), 0 8px 10px -6px rgba(0, 102, 51, 0.05)',
+                        'card-hover': '0 20px 25px -5px rgba(0, 102, 51, 0.15), 0 10px 10px -5px rgba(0, 102, 51, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .form-card {
+                @apply bg-white rounded-xl shadow-card p-6 mb-6 transition-all duration-300 hover:shadow-card-hover border border-gray-100;
+            }
+            .success-message {
+                @apply bg-green-50 border border-green-200 text-green-800 p-6 rounded-xl mb-6 hidden;
+            }
+            .error-message {
+                @apply bg-red-50 border border-red-200 text-red-800 p-6 rounded-xl mb-6 hidden;
+            }
+            .scale-in {
+                animation: scaleIn 0.3s ease-in-out;
+            }
+            .slide-up {
+                animation: slideUp 0.5s ease-out;
+            }
+            .fade-in {
+                animation: fadeIn 0.5s ease-in;
+            }
+            @keyframes scaleIn {
+                from { transform: scale(0.95); opacity: 0; }
+                to { transform: scale(1); opacity: 1; }
+            }
+            @keyframes slideUp {
+                from { transform: translateY(20px); opacity: 0; }
+                to { transform: translateY(0); opacity: 1; }
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            .bg-pattern {
+                background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23006633' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            }
+            .input-focus {
+                @apply focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary;
+            }
+            .btn-primary {
+                @apply bg-primary hover:bg-primary/90 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary/50;
+            }
+            .btn-secondary {
+                @apply bg-white border border-primary text-primary hover:bg-primary/5 font-bold py-3 px-8 rounded-full shadow-md transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary/50;
+            }
+        }
+    </style>
+    <!-- 添加 Tailwind 基础样式 -->
+    <style>
+        @import url('https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;600;700&display=swap');
+        
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #006633;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #004d26;
+        }
+        
+        /* 表单元素样式 */
+        input[type="date"],
+        select,
+        textarea,
+        input[type="text"],
+        input[type="tel"] {
+            transition: all 0.2s ease;
+        }
+        
+        /* 复选框样式 */
+        .form-checkbox:checked {
+            background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+            background-color: #006633;
+            border-color: #006633;
+        }
+        
+        /* 表单卡片悬停效果 */
+        .form-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        /* 按钮动画效果 */
+        .btn-primary:hover,
+        .btn-secondary:hover {
+            box-shadow: 0 10px 25px -5px rgba(0, 102, 51, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-neutral bg-pattern min-h-screen flex flex-col">
+    <!-- 导航栏 -->
+    <nav class="bg-primary text-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa fa-leaf text-2xl text-secondary"></i>
+                <h1 class="text-xl font-bold font-serif">中医科普线上预约</h1>
+            </div>
+            <div class="flex space-x-6">
+                <a href="ttest.html.html" class="hover:text-gray-200 transition-colors flex items-center">
+                    <i class="fa fa-stethoscope mr-2"></i>体质测试
+                </a>
+                <a href="reservation.html" class="hover:text-gray-200 transition-colors flex items-center">
+                    <i class="fa fa-calendar-plus-o mr-2"></i>线上预约
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="flex-grow container mx-auto px-4 py-10">
+        <!-- 页面标题 -->
+        <div class="text-center mb-12 fade-in">
+            <h2 class="text-3xl md:text-4xl font-bold text-primary font-serif mb-4">
+                <i class="fa fa-calendar-check-o text-secondary mr-3"></i>中医科普线上预约
+            </h2>
+            <p class="text-gray-700 max-w-2xl mx-auto text-lg">
+                填写以下信息进行预约，我们的专业中医师将为您提供专业的中医咨询和指导服务。
+            </p>
+        </div>
+
+        <!-- 预约成功消息 -->
+        <div id="successContainer" class="hidden">
+            <div id="successMessage" class="success-message text-center slide-up">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
+                    <i class="fa fa-check-circle text-3xl text-green-600"></i>
+                </div>
+                <h3 class="font-medium text-2xl mb-2">预约提交成功！</h3>
+                <p class="mb-6">您的预约信息已成功提交，以下是您的预约详情：</p>
+                
+                <!-- 预约详情卡片 -->
+                <div class="bg-white border border-green-200 rounded-xl p-6 shadow-md mb-6">
+                    <h4 class="text-lg font-semibold text-primary mb-4 flex items-center justify-center">
+                        <i class="fa fa-info-circle mr-2"></i>预约详情
+                    </h4>
+                    <div class="space-y-4 text-left">
+                        <div class="flex items-start">
+                            <div class="w-1/3 text-gray-600 font-medium">预约日期：</div>
+                            <div class="w-2/3" id="success-date"></div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="w-1/3 text-gray-600 font-medium">预约地区：</div>
+                            <div class="w-2/3" id="success-region"></div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="w-1/3 text-gray-600 font-medium">详细地址：</div>
+                            <div class="w-2/3" id="success-address"></div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="w-1/3 text-gray-600 font-medium">课程类别：</div>
+                            <div class="w-2/3" id="success-category"></div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="w-1/3 text-gray-600 font-medium">选择课程：</div>
+                            <div class="w-2/3" id="success-courses"></div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="w-1/3 text-gray-600 font-medium">课程需求：</div>
+                            <div class="w-2/3" id="success-classInfo"></div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="w-1/3 text-gray-600 font-medium">联系人：</div>
+                            <div class="w-2/3" id="success-contactName"></div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="w-1/3 text-gray-600 font-medium">联系电话：</div>
+                            <div class="w-2/3" id="success-contactPhone"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row justify-center gap-4">
+                    <a href="#" onclick="resetForm(); return false;" class="btn-primary">
+                        <i class="fa fa-plus mr-2"></i>继续预约
+                    </a>
+                    <a href="#" class="btn-secondary">
+                        <i class="fa fa-home mr-2"></i>返回首页
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 预约失败消息 -->
+        <div id="errorMessage" class="error-message hidden slide-up">
+            <div class="flex items-start">
+                <div class="flex-shrink-0 mt-1">
+                    <i class="fa fa-exclamation-circle text-xl text-red-500"></i>
+                </div>
+                <div class="ml-4">
+                    <h3 class="font-medium">预约提交失败</h3>
+                    <p id="errorText" class="mt-2">请检查您的网络连接或稍后再试。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 预约表单 -->
+        <div id="formContainer" class="slide-up">
+            <form id="reservationForm" class="space-y-8">
+                <!-- 预约信息 -->
+                <div class="form-card">
+                    <div class="flex items-center mb-6">
+                        <div class="flex-shrink-0 w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                            <i class="fa fa-calendar text-primary"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-primary ml-3">预约信息</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="date" class="block text-gray-700 mb-2 flex items-center">
+                                <i class="fa fa-calendar-o text-primary mr-2"></i>预约日期
+                                <span class="text-red-500 ml-1">*</span>
+                            </label>
+                            <input type="date" id="date" name="date"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus"
+                                required>
+                        </div>
+                        <div>
+                            <label for="region" class="block text-gray-700 mb-2 flex items-center">
+                                <i class="fa fa-map-marker text-primary mr-2"></i>预约地区
+                                <span class="text-red-500 ml-1">*</span>
+                            </label>
+                            <select id="region" name="region"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus"
+                                required>
+                                <option value="">请选择</option>
+                                <option value="北京">北京</option>
+                                <option value="上海">上海</option>
+                                <option value="广州">广州</option>
+                                <option value="深圳">深圳</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="address" class="block text-gray-700 mb-2 flex items-center">
+                                <i class="fa fa-map-o text-primary mr-2"></i>详细地址
+                                <span class="text-red-500 ml-1">*</span>
+                            </label>
+                            <input type="text" id="address" name="address"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus"
+                                required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 课程选择 -->
+                <div class="form-card">
+                    <div class="flex items-center mb-6">
+                        <div class="flex-shrink-0 w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                            <i class="fa fa-book text-primary"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-primary ml-3">课程选择</h3>
+                    </div>
+                    <div class="space-y-6">
+                        <div>
+                            <label for="category" class="block text-gray-700 mb-2 flex items-center">
+                                <i class="fa fa-th-large text-primary mr-2"></i>课程类别
+                                <span class="text-red-500 ml-1">*</span>
+                            </label>
+                            <select id="category" name="category"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus"
+                                required>
+                                <option value="">请选择</option>
+                                <option value="中医基础理论">中医基础理论</option>
+                                <option value="中医诊断学">中医诊断学</option>
+                                <option value="中药方剂学">中药方剂学</option>
+                                <option value="中医养生">中医养生</option>
+                                <option value="中医针灸">中医针灸</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-700 mb-3 flex items-center">
+                                <i class="fa fa-list-ul text-primary mr-2"></i>选择课程（可多选）
+                            </label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <label
+                                    class="inline-flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                                    <input type="checkbox" name="course" value="中医理论入门"
+                                        class="form-checkbox h-5 w-5 text-primary focus:ring-primary">
+                                    <span class="ml-3">中医理论入门</span>
+                                </label>
+                                <label
+                                    class="inline-flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                                    <input type="checkbox" name="course" value="中医体质辨识"
+                                        class="form-checkbox h-5 w-5 text-primary focus:ring-primary">
+                                    <span class="ml-3">中医体质辨识</span>
+                                </label>
+                                <label
+                                    class="inline-flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                                    <input type="checkbox" name="course" value="中药配伍应用"
+                                        class="form-checkbox h-5 w-5 text-primary focus:ring-primary">
+                                    <span class="ml-3">中药配伍应用</span>
+                                </label>
+                                <label
+                                    class="inline-flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                                    <input type="checkbox" name="course" value="针灸基础"
+                                        class="form-checkbox h-5 w-5 text-primary focus:ring-primary">
+                                    <span class="ml-3">针灸基础</span>
+                                </label>
+                                <label
+                                    class="inline-flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                                    <input type="checkbox" name="course" value="中医养生功法"
+                                        class="form-checkbox h-5 w-5 text-primary focus:ring-primary">
+                                    <span class="ml-3">中医养生功法</span>
+                                </label>
+                                <label
+                                    class="inline-flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                                    <input type="checkbox" name="course" value="中医食疗"
+                                        class="form-checkbox h-5 w-5 text-primary focus:ring-primary">
+                                    <span class="ml-3">中医食疗</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="classInfo" class="block text-gray-700 mb-2 flex items-center">
+                                <i class="fa fa-comment-o text-primary mr-2"></i>课程需求说明
+                            </label>
+                            <textarea id="classInfo" name="classInfo" rows="4"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus"
+                                placeholder="请详细描述您的课程需求和健康状况..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 联系方式 -->
+                <div class="form-card">
+                    <div class="flex items-center mb-6">
+                        <div class="flex-shrink-0 w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                            <i class="fa fa-phone text-primary"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-primary ml-3">联系方式</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="contactName" class="block text-gray-700 mb-2 flex items-center">
+                                <i class="fa fa-user text-primary mr-2"></i>联系人姓名
+                                <span class="text-red-500 ml-1">*</span>
+                            </label>
+                            <input type="text" id="contactName" name="contactName"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus"
+                                required>
+                        </div>
+                        <div>
+                            <label for="contactPhone" class="block text-gray-700 mb-2 flex items-center">
+                                <i class="fa fa-mobile text-primary mr-2"></i>联系电话
+                                <span class="text-red-500 ml-1">*</span>
+                            </label>
+                            <input type="tel" id="contactPhone" name="contactPhone"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg input-focus"
+                                required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 提交按钮 -->
+                <div class="flex justify-center pt-4">
+                    <button type="submit" id="submitBtn" class="btn-primary">
+                        <i class="fa fa-check-circle mr-2"></i>提交预约
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-gray-800 text-white py-10 mt-10">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4 flex items-center">
+                        <i class="fa fa-leaf text-secondary mr-2"></i>中医科普线上预约
+                    </h3>
+                    <p class="text-gray-400 mb-4">
+                        提供专业的中医科普和预约服务，让传统中医文化走进现代生活。
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fa fa-weixin text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fa fa-weibo text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fa fa-qq text-xl"></i>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold mb-4 flex items-center">
+                        <i class="fa fa-sitemap text-secondary mr-2"></i>快速链接
+                    </h3>
+                    <ul class="space-y-2">
+                        <li><a href="index.html" class="text-gray-400 hover:text-white transition-colors flex items-center">
+                            <i class="fa fa-angle-right mr-2"></i>首页
+                        </a></li>
+                        <li><a href="ttest.html.html" class="text-gray-400 hover:text-white transition-colors flex items-center">
+                            <i class="fa fa-angle-right mr-2"></i>体质测试
+                        </a></li>
+                        <li><a href="reservation.html" class="text-gray-400 hover:text-white transition-colors flex items-center">
+                            <i class="fa fa-angle-right mr-2"></i>线上预约
+                        </a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors flex items-center">
+                            <i class="fa fa-angle-right mr-2"></i>关于我们
+                        </a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold mb-4 flex items-center">
+                        <i class="fa fa-envelope text-secondary mr-2"></i>联系我们
+                    </h3>
+                    <ul class="space-y-2">
+                        <li class="flex items-start">
+                            <i class="fa fa-map-marker text-secondary mt-1 mr-3"></i>
+                            <span class="text-gray-400">兴业大道855号暨南大学番禺校区</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fa fa-phone text-secondary mr-3"></i>
+                            <span class="text-gray-400">010-12345678</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fa fa-envelope text-secondary mr-3"></i>
+                            <span class="text-gray-400">contact@tcm-appointment.com</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-500">
+                <p>&copy; 2025 中医科普线上预约系统 | 版权所有</p>
+                <p class="text-sm mt-2">本系统仅提供预约服务，具体诊疗请遵医嘱</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取表单和消息元素
+            const reservationForm = document.getElementById('reservationForm');
+            const successContainer = document.getElementById('successContainer');
+            const formContainer = document.getElementById('formContainer');
+            const errorMessage = document.getElementById('errorMessage');
+            const errorText = document.getElementById('errorText');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            // 表单提交事件
+            reservationForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // 隐藏之前的消息
+                errorMessage.classList.add('hidden');
+                
+                // 禁用提交按钮，防止重复提交
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i>提交中...';
+                
+                // 模拟表单验证
+                if (!validateForm()) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fa fa-check-circle mr-2"></i>提交预约';
+                    return;
+                }
+                
+                // 收集表单数据并显示在成功页面
+                displayReservationDetails();
+                
+                // 显示成功消息
+                setTimeout(() => {
+                    // 重置表单（防止用户按浏览器刷新重新提交）
+                    reservationForm.reset();
+                    
+                    // 隐藏表单，显示成功消息
+                    formContainer.style.display = 'none';
+                    successContainer.style.display = 'block';
+                    
+                    // 移除隐藏类，添加动画类
+                    setTimeout(() => {
+                        successContainer.classList.remove('hidden');
+                        successContainer.classList.add('fade-in');
+                        
+                        // 模拟滚动到顶部
+                        window.scrollTo({
+                            top: 0,
+                            behavior: 'smooth'
+                        });
+                    }, 50);
+                    
+                    // 重新启用提交按钮
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fa fa-check-circle mr-2"></i>提交预约';
+                }, 800);
+            });
+            
+            // 表单验证函数
+            function validateForm() {
+                let isValid = true;
+                
+                // 检查必填字段
+                const requiredFields = ['date', 'region', 'address', 'category', 'contactName', 'contactPhone'];
+                
+                requiredFields.forEach(fieldId => {
+                    const field = document.getElementById(fieldId);
+                    if (!field.value.trim()) {
+                        field.classList.add('border-red-500');
+                        field.classList.add('focus:ring-red-500');
+                        isValid = false;
+                        
+                        // 添加错误提示
+                        if (!field.nextElementSibling || !field.nextElementSibling.classList.contains('error-tooltip')) {
+                            const tooltip = document.createElement('div');
+                            tooltip.className = 'error-tooltip text-red-500 text-sm mt-1';
+                            tooltip.textContent = '此字段不能为空';
+                            field.parentNode.insertBefore(tooltip, field.nextSibling);
+                        }
+                    } else {
+                        // 移除错误样式
+                        field.classList.remove('border-red-500');
+                        field.classList.remove('focus:ring-red-500');
+                        
+                        // 移除错误提示
+                        const tooltip = field.nextElementSibling;
+                        if (tooltip && tooltip.classList.contains('error-tooltip')) {
+                            tooltip.remove();
+                        }
+                    }
+                });
+                
+                // 检查联系电话格式
+                const phoneField = document.getElementById('contactPhone');
+                if (phoneField.value.trim() && !/^1[3-9]\d{9}$/.test(phoneField.value.trim())) {
+                    phoneField.classList.add('border-red-500');
+                    phoneField.classList.add('focus:ring-red-500');
+                    
+                    // 添加错误提示
+                    if (!phoneField.nextElementSibling || !phoneField.nextElementSibling.classList.contains('error-tooltip')) {
+                        const tooltip = document.createElement('div');
+                        tooltip.className = 'error-tooltip text-red-500 text-sm mt-1';
+                        tooltip.textContent = '请输入有效的手机号码';
+                        phoneField.parentNode.insertBefore(tooltip, phoneField.nextSibling);
+                    }
+                    
+                    isValid = false;
+                }
+                
+                return isValid;
+            }
+            
+            // 显示预约详情函数
+            function displayReservationDetails() {
+                // 获取表单数据
+                const date = document.getElementById('date').value;
+                const region = document.getElementById('region').value;
+                const address = document.getElementById('address').value;
+                const category = document.getElementById('category').value;
+                const classInfo = document.getElementById('classInfo').value;
+                const contactName = document.getElementById('contactName').value;
+                const contactPhone = document.getElementById('contactPhone').value;
+                
+                // 获取选中的课程
+                const courseCheckboxes = document.querySelectorAll('input[name="course"]:checked');
+                let courses = [];
+                courseCheckboxes.forEach(checkbox => {
+                    courses.push(checkbox.value);
+                });
+                
+                // 格式化日期
+                const formattedDate = new Date(date).toLocaleDateString('zh-CN', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+                
+                // 显示数据到成功页面
+                document.getElementById('success-date').textContent = formattedDate;
+                document.getElementById('success-region').textContent = region;
+                document.getElementById('success-address').textContent = address;
+                document.getElementById('success-category').textContent = category;
+                document.getElementById('success-courses').textContent = courses.length > 0 ? courses.join('、') : '未选择课程';
+                document.getElementById('success-classInfo').textContent = classInfo || '无特殊需求';
+                document.getElementById('success-contactName').textContent = contactName;
+                document.getElementById('success-contactPhone').textContent = contactPhone;
+            }
+            
+            // 确保所有DOM元素都存在
+            function verifyElements() {
+                const elements = [
+                    reservationForm, successContainer, formContainer,
+                    errorMessage, errorText, submitBtn
+                ];
+                
+                elements.forEach((element, index) => {
+                    if (!element) {
+                        console.error(`Element at index ${index} not found`);
+                    }
+                });
+            }
+            
+            // 验证元素
+            verifyElements();
+        });
+        
+        // 重置表单函数
+        function resetForm() {
+            const reservationForm = document.getElementById('reservationForm');
+            const successContainer = document.getElementById('successContainer');
+            const formContainer = document.getElementById('formContainer');
+            
+            // 重置表单
+            reservationForm.reset();
+            
+            // 移除所有错误提示
+            document.querySelectorAll('.error-tooltip').forEach(tooltip => {
+                tooltip.remove();
+            });
+            
+            // 移除所有错误样式
+            document.querySelectorAll('input.border-red-500, select.border-red-500').forEach(element => {
+                element.classList.remove('border-red-500');
+                element.classList.remove('focus:ring-red-500');
+            });
+            
+            // 隐藏成功消息，显示表单
+            successContainer.classList.add('hidden');
+            formContainer.classList.remove('hidden');
+            formContainer.style.display = 'block';
+            
+            // 模拟滚动到表单
+            formContainer.scrollIntoView({
+                behavior: 'smooth'
+            });
+        }
+    </script>
+</body>
+</html>
